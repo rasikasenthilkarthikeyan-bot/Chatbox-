@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Help Chatbot</title>
+<style>
+  body { font-family: sans-serif; background: #e8f1f2; color: #13293d; margin: 0; padding: 16px; }
+  main { max-width: 480px; margin: auto; }
+  #chat { height: 65vh; overflow-y: auto; background: #fff; border: 2px solid #13293d; border-radius: 8px; padding: 12px; }
+  .msg { padding: 8px 12px; margin: 8px 0; border-radius: 8px; width: fit-content; max-width: 85%; }
+  .bot { background: #d6e8ee; }
+  .user { background: #13293d; color: #fff; margin-left: auto; }
+  form { display: flex; gap: 8px; margin-top: 10px; }
+  input { flex: 1; min-width: 0; padding: 12px; font-size: 16px; }
+  button { padding: 12px 18px; background: #006494; color: #fff; border: 0; border-radius: 6px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Help Chatbot</h1>
+  <div id="chat" aria-live="polite"></div>
+  <form id="form">
+    <input id="box" placeholder="Type your question" aria-label="Your question" autocomplete="off">
+    <button>Send</button>
+  </form>
+</main>
+<script>
+const URL_BASE = "https://bypyebkxdrnwzyyhfxmh.supabase.co";
+const KEY = "sb_publishable_H93zvYY-zfA1V1G0_u9-Mw_iT4tClLF";
+
+const chat = document.getElementById("chat");
+const box = document.getElementById("box");
+
+function show(text, who) {
+  const div = document.createElement("div");
+  div.className = "msg " + who;
+  div.textContent = text;
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+async function reply(question) {
+  try {
+    const res = await fetch(URL_BASE + "/rest/v1/faqs?select=words,answer", { headers: { apikey: KEY } });
+    if (!res.ok) return "Database error " + res.status;
+    const faqs = await res.json();
+    const asked = question.toLowerCase().split(/\W+/);
+    let best = null, bestScore = 0;
+    for (const faq of faqs) {
+      const score = faq.words.toLowerCase().split(" ").filter(w => asked.includes(w)).length;
+      if (score > bestScore) { best = faq; bestScore = score; }
+    }
+    return best ? best.answer : "Sorry, I don't know that yet.";
+  } catch (e) {
+    return "No connection. Check your internet.";
+  }
+}
+
+document.getElementById("form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const q = box.value.trim();
+  if (!q) return;
+  show(q, "user");
+  box.value = "";
+  show(await reply(q), "bot");
+});
+
+show("Hello! Ask me a question.", "bot");
+</script>
+</body>
+</html>
